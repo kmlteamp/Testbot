@@ -3,444 +3,446 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FF Profile — Tra cứu hồ sơ Free Fire</title>
+<title>Nạp Điểm - Kho Phim VN</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  :root {
-    --ff-orange: #ff6b35;
-    --ff-gold: #ffb800;
-    --ff-red: #ff2e4d;
-    --bg-1: #0a0612;
-    --card: rgba(255,255,255,0.04);
-    --border: rgba(255,255,255,0.08);
-    --dim: #8b8b9e;
-  }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    min-height: 100vh;
-    background: var(--bg-1);
-    background-image:
-      radial-gradient(circle at 20% 0%, rgba(255,107,53,0.18) 0%, transparent 50%),
-      radial-gradient(circle at 80% 100%, rgba(255,184,0,0.12) 0%, transparent 50%),
-      radial-gradient(circle at 50% 50%, rgba(255,46,77,0.06) 0%, transparent 70%);
-    color: #fff;
-    padding: 20px 16px 40px;
-    display: flex;
-    justify-content: center;
+    min-height:100vh;
+    background: linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    display:flex; align-items:center; justify-content:center; padding:20px; color:#fff;
   }
-  .wrap { width: 100%; max-width: 520px; }
+  .container { width:100%; max-width:480px; }
+  .header { text-align:center; margin-bottom:20px; }
+  .header h1 {
+    font-size:26px;
+    background: linear-gradient(90deg,#ff6b6b,#feca57,#48dbfb);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:8px;
+  }
+  .subtitle { color:#aaa; font-size:14px; }
+  .card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(15px);
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:20px; padding:24px 22px;
+    box-shadow:0 15px 40px rgba(0,0,0,0.5);
+  }
+  label { display:block; font-size:14px; color:#ddd; margin-bottom:8px; font-weight:600; }
+  #userId {
+    width:100%; padding:14px 16px;
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:12px; background:rgba(0,0,0,0.3);
+    color:#fff; font-size:15px; outline:none; transition:0.3s;
+  }
+  #userId:focus { border-color:#48dbfb; box-shadow:0 0 15px rgba(72,219,251,0.4); }
 
-  .brand { text-align: center; margin-bottom: 20px; }
-  .brand-logo {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-size: 24px; font-weight: 900; letter-spacing: 1px;
-    background: linear-gradient(135deg, #ff6b35, #ffb800);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* ===== KHUNG THÔNG TIN ACC ===== */
+  .acc-box {
+    margin-top:16px;
+    background: linear-gradient(135deg, rgba(72,219,251,0.12), rgba(29,209,161,0.12));
+    border: 1px solid rgba(72,219,251,0.35);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: none;
+    animation: slideIn 0.35s ease;
   }
-  .brand-sub { font-size: 12px; color: var(--dim); margin-top: 4px; letter-spacing: 0.5px; }
+  .acc-box.show { display: block; }
+  .acc-box.error {
+    background: rgba(255,107,107,0.15);
+    border-color: rgba(255,107,107,0.5);
+  }
+  .acc-box.loading {
+    background: rgba(254,202,87,0.12);
+    border-color: rgba(254,202,87,0.4);
+  }
+  @keyframes slideIn {
+    0% { opacity:0; transform: translateY(-8px); }
+    100% { opacity:1; transform: translateY(0); }
+  }
+  .acc-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:6px 0;
+  }
+  .acc-row:not(:last-child) { border-bottom: 1px dashed rgba(255,255,255,0.1); }
+  .acc-label { font-size:13px; color:#9aa; font-weight:500; }
+  .acc-value {
+    font-size:15px; color:#fff; font-weight:700;
+    max-width:60%; text-align:right; word-break:break-all;
+  }
+  .acc-value.money {
+    color:#1dd1a1; font-size:17px;
+    text-shadow: 0 0 10px rgba(29,209,161,0.5);
+  }
+  .acc-avatar {
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:8px; padding-bottom:10px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+  .acc-avatar-circle {
+    width:38px; height:38px; border-radius:50%;
+    background: linear-gradient(135deg,#ff6b6b,#feca57);
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; font-weight:800; color:#fff;
+    flex-shrink:0;
+  }
+  .acc-avatar-name { font-size:15px; font-weight:700; color:#fff; }
 
-  .search-box {
-    display: flex; gap: 8px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 6px; margin-bottom: 20px;
-    backdrop-filter: blur(10px);
+  .point-options { margin-top:20px; }
+  .options-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .point-btn {
+    background:rgba(255,255,255,0.08);
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:15px; padding:16px 5px;
+    cursor:pointer; color:#fff; transition:0.25s;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
   }
-  .search-box input {
-    flex: 1; background: transparent; border: none; outline: none;
-    padding: 12px 14px; color: #fff; font-size: 16px; font-weight: 500;
-    min-width: 0;
+  .point-btn:hover { transform:translateY(-3px); background:rgba(72,219,251,0.15); border-color:#48dbfb; }
+  .point-btn.active {
+    background: linear-gradient(135deg,#ff6b6b,#feca57);
+    border-color:#fff;
+    box-shadow:0 0 20px rgba(254,202,87,0.6);
+    transform:scale(1.05);
   }
-  .search-box input::placeholder { color: var(--dim); }
-  .search-box select {
-    background: rgba(0,0,0,0.3); border: 1px solid var(--border);
-    border-radius: 10px; color: #fff; font-size: 14px; font-weight: 700;
-    padding: 0 8px; outline: none; cursor: pointer;
+  .point-value { font-size:22px; font-weight:800; }
+  .point-label { font-size:11px; opacity:0.8; }
+  .nap-btn {
+    width:100%; margin-top:20px; padding:16px;
+    border:none; border-radius:14px;
+    font-size:16px; font-weight:800; letter-spacing:1px; color:#fff;
+    background: linear-gradient(135deg,#ff6b6b,#feca57);
+    cursor:pointer; transition:0.3s;
+    box-shadow:0 8px 25px rgba(255,107,107,0.4);
   }
-  .search-box button {
-    padding: 12px 20px; border: none; border-radius: 12px;
-    background: linear-gradient(135deg, #ff6b35, #ffb800);
-    color: #1a0d2e; font-size: 15px; font-weight: 800;
-    cursor: pointer; transition: 0.2s; white-space: nowrap;
+  .nap-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 12px 30px rgba(255,107,107,0.6); }
+  .nap-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .nap-btn.loading { background: linear-gradient(135deg,#666,#444); }
+  .status {
+    margin-top:16px; text-align:center; font-size:14px;
+    min-height:22px; font-weight:600;
   }
-  .search-box button:active { transform: scale(0.96); }
-  .search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-  .state {
-    text-align: center; padding: 40px 20px;
-    border-radius: 20px; background: var(--card); border: 1px solid var(--border);
-    font-size: 14px; color: var(--dim);
+  .status.success { color:#1dd1a1; animation:pop 0.4s ease; }
+  .status.error   { color:#ff6b6b; }
+  .status.loading { color:#feca57; }
+  @keyframes pop { 0%{transform:scale(0.8);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+  .footer { text-align:center; margin-top:18px; color:#666; font-size:12px; }
+  .result-box {
+    margin-top:14px; padding:12px;
+    background:rgba(0,0,0,0.35);
+    border-radius:10px; font-size:13px; color:#b8b8b8;
+    display:none;
   }
-  .state.error { color: #ff6b7a; border-color: rgba(255,46,77,0.3); background: rgba(255,46,77,0.06); }
-
-  .spinner {
-    width: 40px; height: 40px; margin: 0 auto 16px;
-    border: 3px solid rgba(255,184,0,0.2); border-top-color: #ffb800;
-    border-radius: 50%; animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .profile { animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1); }
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .hero {
-    position: relative;
-    background: linear-gradient(135deg, rgba(255,107,53,0.2), rgba(255,184,0,0.08), rgba(255,46,77,0.1));
-    border: 1px solid rgba(255,184,0,0.3);
-    border-radius: 24px; padding: 24px 20px;
-    overflow: hidden; margin-bottom: 14px;
-  }
-  .hero::before {
-    content: ""; position: absolute; top: -50%; right: -20%;
-    width: 200px; height: 200px;
-    background: radial-gradient(circle, rgba(255,184,0,0.25), transparent 70%);
-    animation: pulse 4s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
-  .hero-inner { position: relative; display: flex; gap: 16px; align-items: center; }
-
-  .avatar {
-    width: 88px; height: 88px; border-radius: 20px;
-    background: linear-gradient(135deg, #ff6b35, #ff2e4d);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 36px; font-weight: 900; color: #fff;
-    flex-shrink: 0; overflow: hidden;
-    box-shadow: 0 8px 24px rgba(255,107,53,0.4);
-    border: 3px solid rgba(255,255,255,0.15);
-  }
-  .avatar img { width: 100%; height: 100%; object-fit: cover; }
-  .hero-info { flex: 1; min-width: 0; }
-  .hero-name {
-    font-size: 22px; font-weight: 900; margin-bottom: 4px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    background: linear-gradient(135deg, #fff, #ffb800);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .hero-uid {
-    font-size: 12px; color: var(--dim); font-family: monospace; margin-bottom: 8px;
-  }
-  .hero-badges { display: flex; gap: 6px; flex-wrap: wrap; }
-  .badge {
-    font-size: 11px; font-weight: 700; padding: 4px 10px;
-    border-radius: 20px;
-    background: rgba(255,184,0,0.15); color: #ffb800;
-    border: 1px solid rgba(255,184,0,0.3);
-  }
-  .badge.region { background: rgba(100,150,255,0.15); color: #7fa9ff; border-color: rgba(100,150,255,0.3); }
-  .badge.clan { background: rgba(120,255,150,0.15); color: #7fff9f; border-color: rgba(120,255,150,0.3); }
-
-  .stats {
-    display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 10px; margin-bottom: 14px;
-  }
-  .stat {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 14px; position: relative; overflow: hidden;
-  }
-  .stat::before {
-    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, var(--ff-orange), var(--ff-gold));
-    opacity: 0.7;
-  }
-  .stat-label {
-    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
-    color: var(--dim); margin-bottom: 6px; font-weight: 700;
-  }
-  .stat-value {
-    font-size: 20px; font-weight: 900; line-height: 1.2;
-    background: linear-gradient(135deg, #fff, #ffb800);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .stat-value.small { font-size: 15px; }
-
-  .section-title {
-    font-size: 13px; font-weight: 800; text-transform: uppercase;
-    letter-spacing: 1.5px; color: var(--dim); margin: 18px 4px 10px;
-    display: flex; align-items: center; gap: 8px;
-  }
-  .section-title::after {
-    content: ""; flex: 1; height: 1px;
-    background: linear-gradient(90deg, var(--border), transparent);
-  }
-
-  .collection {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
-  }
-  .coll-card {
-    background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
-    border: 1px solid var(--border); border-radius: 16px;
-    padding: 14px; display: flex; align-items: center; gap: 12px;
-  }
-  .coll-icon {
-    width: 40px; height: 40px; border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; flex-shrink: 0;
-  }
-  .coll-icon.pet  { background: linear-gradient(135deg, #ff6b35, #ff2e4d); }
-  .coll-icon.char { background: linear-gradient(135deg, #7b2ff7, #f107a3); }
-  .coll-icon.skin { background: linear-gradient(135deg, #00c6ff, #0072ff); }
-  .coll-icon.item { background: linear-gradient(135deg, #ffb800, #ff6b35); }
-  .coll-info { min-width: 0; }
-  .coll-count { font-size: 20px; font-weight: 900; line-height: 1; color: #fff; }
-  .coll-name {
-    font-size: 11px; color: var(--dim); margin-top: 3px;
-    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;
-  }
-
-  .list-wrap {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 12px; max-height: 220px; overflow-y: auto;
-  }
-  .chip {
-    display: inline-block; padding: 4px 10px; margin: 3px;
-    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-    border-radius: 20px; font-size: 12px;
-  }
-  .note {
-    text-align: center; font-size: 11px; color: var(--dim);
-    margin-top: 20px; padding: 12px;
-    background: rgba(255,255,255,0.02); border-radius: 12px;
-    border: 1px dashed var(--border);
-  }
+  .result-box.show { display:block; }
+  .result-box b { color:#48dbfb; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="brand">
-    <div class="brand-logo">🔥 FF PROFILE</div>
-    <div class="brand-sub">TRA CỨU HỒ SƠ FREE FIRE BẰNG UID</div>
+
+<div class="container">
+  <div class="header">
+    <h1>🎬 NẠP ĐIỂM KHO PHIM VN</h1>
+    <p class="subtitle">Nhập ID để nạp điểm vào tài khoản</p>
   </div>
 
-  <div class="search-box">
-    <input id="uid" type="text" inputmode="numeric" placeholder="Nhập UID..." maxlength="15" autocomplete="off" />
-    <select id="region">
-      <option value="VN" selected>VN</option>
-      <option value="SG">SG</option>
-      <option value="ID">ID</option>
-      <option value="TH">TH</option>
-      <option value="IND">IND</option>
-      <option value="BR">BR</option>
-      <option value="RU">RU</option>
-      <option value="US">US</option>
-      <option value="TW">TW</option>
-      <option value="ME">ME</option>
-      <option value="PK">PK</option>
-      <option value="CIS">CIS</option>
-    </select>
-    <button id="btn" onclick="search()">TÌM</button>
+  <div class="card">
+    <label for="userId">🆔 Nhập ID Website:</label>
+    <input type="text" id="userId" placeholder="Nhập ID để kiểm tra..." autocomplete="off">
+
+    <!-- KHUNG THÔNG TIN ACC -->
+    <div id="accBox" class="acc-box">
+      <div class="acc-avatar">
+        <div class="acc-avatar-circle" id="accAvatar">?</div>
+        <div class="acc-avatar-name" id="accName">Đang tải...</div>
+      </div>
+      <div class="acc-row">
+        <span class="acc-label">🆔 ID</span>
+        <span class="acc-value" id="accId">—</span>
+      </div>
+      <div class="acc-row">
+        <span class="acc-label">💰 Số tiền / Điểm</span>
+        <span class="acc-value money" id="accMoney">—</span>
+      </div>
+    </div>
+
+    <div class="point-options">
+      <p style="font-size:14px;color:#ddd;font-weight:600;margin-bottom:12px;">💰 Chọn gói điểm:</p>
+      <div class="options-grid">
+        <button class="point-btn" data-point="20">
+          <span class="point-value">20</span>
+          <span class="point-label">Điểm</span>
+        </button>
+        <button class="point-btn" data-point="10">
+          <span class="point-value">10</span>
+          <span class="point-label">Điểm</span>
+        </button>
+        <button class="point-btn" data-point="50">
+          <span class="point-value">50</span>
+          <span class="point-label">Điểm</span>
+        </button>
+      </div>
+    </div>
+
+    <button id="napBtn" class="nap-btn" disabled>⚡ NẠP ĐIỂM</button>
+
+    <div id="status" class="status"></div>
+    <div id="resultBox" class="result-box"></div>
   </div>
 
-  <div id="result">
-    <div class="state">👆 Nhập UID để xem hồ sơ</div>
+  <div class="footer">
+    <p>© 2025 Kho Phim VN - Nạp điểm tự động</p>
   </div>
-
-  <div class="note">⚠️ Dữ liệu từ API reverse-engineer — có thể không đầy đủ</div>
 </div>
 
 <script>
-// ====== CẤU HÌNH ======
-// Local dev: giữ nguyên localhost
-// Deploy online: đổi thành "https://ten-ban.up.railway.app"
-const API_BASE = "http://localhost:5000";
-// ======================
+/* ============================================================
+   CẤU HÌNH SUPABASE (KHO PHIM VN CŨ)
+   ============================================================ */
+const API_URL = "https://btzydzeciutkcsoqzatn.supabase.co";
+const API_KEY = "sb_publishable_b4Lu2kGv6bwmJw1MQJ3e2w_2PWqWHvF";
 
-const $result = document.getElementById("result");
-const $btn    = document.getElementById("btn");
-const $uid    = document.getElementById("uid");
-const $region = document.getElementById("region");
+/* ⚠️ Tên bảng & cột — CHỈNH CHO KHỚP DATABASE CỦA BẠN
+   Nếu tên khác (VD: accounts, diem, money, username...) hãy đổi */
+const TABLE         = "users";        // tên bảng
+const COL_ID        = "id";           // cột ID user
+const COL_NAME      = "name";         // cột TÊN acc (nếu không có, để = COL_ID)
+const COL_POINTS    = "points";       // cột số tiền / điểm
+const COL_AVATAR    = null;           // cột avatar (null = không dùng)
 
-$uid.addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+/* ============================================================
+   STATE & DOM
+   ============================================================ */
+let selectedPoint = null;
+let isProcessing  = false;
+let currentUser   = null;   // user đang tra cứu
+let checkTimer    = null;
 
-async function search() {
-  const uid    = $uid.value.trim();
-  const region = $region.value;
+const userIdInput = document.getElementById('userId');
+const pointBtns   = document.querySelectorAll('.point-btn');
+const napBtn      = document.getElementById('napBtn');
+const statusEl    = document.getElementById('status');
+const resultBox   = document.getElementById('resultBox');
 
-  if (!/^\d{5,15}$/.test(uid)) {
-    $result.innerHTML = '<div class="state error">❌ UID phải là số 5–15 chữ số</div>';
+const accBox     = document.getElementById('accBox');
+const accAvatar  = document.getElementById('accAvatar');
+const accName    = document.getElementById('accName');
+const accId      = document.getElementById('accId');
+const accMoney   = document.getElementById('accMoney');
+
+/* ============================================================
+   GỌI SUPABASE REST API
+   ============================================================ */
+async function supabaseRequest(path, options = {}) {
+  const res = await fetch(API_URL + path, {
+    ...options,
+    headers: {
+      "apikey":        API_KEY,
+      "Authorization": "Bearer " + API_KEY,
+      "Content-Type":  "application/json",
+      "Prefer":        options.prefer || "return=representation",
+      ...(options.headers || {})
+    }
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) {
+    throw new Error(data.message || data.hint || `HTTP ${res.status}`);
+  }
+  return data;
+}
+
+/* ============================================================
+   LẤY THÔNG TIN USER THEO ID
+   ============================================================ */
+async function fetchUser(userId) {
+  const path = `/rest/v1/${TABLE}?${COL_ID}=eq.${encodeURIComponent(userId)}&select=*`;
+  const data = await supabaseRequest(path);
+  if (!Array.isArray(data) || data.length === 0) return null;
+  return data[0];
+}
+
+/* ============================================================
+   HIỂN THỊ KHUNG THÔNG TIN ACC
+   ============================================================ */
+function showAccLoading(userId) {
+  accBox.className = 'acc-box loading show';
+  accAvatar.textContent = '⏳';
+  accName.textContent = 'Đang tải thông tin...';
+  accId.textContent = userId;
+  accMoney.textContent = '...';
+}
+
+function showAccInfo(user) {
+  accBox.className = 'acc-box show';
+  const name = user[COL_NAME] || user[COL_ID] || 'Không rõ';
+  const money = Number(user[COL_POINTS]) || 0;
+
+  accAvatar.textContent = String(name).charAt(0).toUpperCase();
+  accName.textContent = name;
+  accId.textContent = user[COL_ID];
+
+  // Format số tiền đẹp
+  accMoney.textContent = money.toLocaleString('vi-VN') + ' 💰';
+
+  if (COL_AVATAR && user[COL_AVATAR]) {
+    accAvatar.innerHTML = `<img src="${user[COL_AVATAR]}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+  } else {
+    accAvatar.textContent = String(name).charAt(0).toUpperCase();
+  }
+}
+
+function showAccError(msg) {
+  accBox.className = 'acc-box error show';
+  accAvatar.textContent = '❌';
+  accName.textContent = 'Lỗi';
+  accId.textContent = '—';
+  accMoney.textContent = msg;
+}
+
+function hideAcc() {
+  accBox.className = 'acc-box';
+}
+
+/* ============================================================
+   TỰ ĐỘNG TRA CỨU KHI NHẬP ID (debounce 600ms)
+   ============================================================ */
+userIdInput.addEventListener('input', () => {
+  updateNapBtn();
+  showStatus('', '');
+  resultBox.classList.remove('show');
+
+  const userId = userIdInput.value.trim();
+  clearTimeout(checkTimer);
+
+  if (userId.length < 2) {
+    hideAcc();
+    currentUser = null;
     return;
   }
 
-  $btn.disabled = true;
-  $result.innerHTML = '<div class="state"><div class="spinner"></div>Đang tra cứu...</div>';
+  checkTimer = setTimeout(async () => {
+    showAccLoading(userId);
+    try {
+      const user = await fetchUser(userId);
+      if (!user) {
+        showAccError('Không tìm thấy tài khoản');
+        currentUser = null;
+        updateNapBtn();
+        return;
+      }
+      currentUser = user;
+      showAccInfo(user);
+      updateNapBtn();
+    } catch (err) {
+      showAccError(err.message);
+      currentUser = null;
+      updateNapBtn();
+    }
+  }, 600);
+});
+
+/* ============================================================
+   CHỌN GÓI ĐIỂM
+   ============================================================ */
+pointBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (isProcessing) return;
+    pointBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedPoint = parseInt(btn.dataset.point);
+    updateNapBtn();
+    showStatus('', '');
+  });
+});
+
+/* ============================================================
+   CẬP NHẬT NÚT NẠP
+   ============================================================ */
+function updateNapBtn() {
+  const hasId    = userIdInput.value.trim().length >= 2;
+  const hasPoint = selectedPoint !== null;
+  const hasUser  = currentUser !== null;
+  napBtn.disabled = !(hasId && hasPoint && hasUser) || isProcessing;
+}
+
+function showStatus(msg, type) {
+  statusEl.textContent = msg;
+  statusEl.className = 'status ' + type;
+}
+
+/* ============================================================
+   NẠP ĐIỂM
+   ============================================================ */
+napBtn.addEventListener('click', async () => {
+  if (isProcessing) return;
+
+  const userId = userIdInput.value.trim();
+  if (userId.length < 2)      return showStatus('❌ ID không hợp lệ', 'error');
+  if (!selectedPoint)         return showStatus('❌ Vui lòng chọn gói điểm', 'error');
+  if (!currentUser)           return showStatus('❌ Tài khoản không tồn tại', 'error');
+
+  isProcessing = true;
+  napBtn.classList.add('loading');
+  napBtn.textContent = '⏳ Đang nạp...';
+  napBtn.disabled = true;
+  showStatus('🔄 Đang cộng điểm...', 'loading');
+  resultBox.classList.remove('show');
 
   try {
-    const url = `${API_BASE}/api/ff?uid=${encodeURIComponent(uid)}&region=${region}`;
-    const r = await fetch(url);
-    const data = await r.json();
+    // Refresh lấy điểm mới nhất (tránh trường hợp user vừa được nạp song song)
+    const fresh = await fetchUser(userId);
+    if (!fresh) throw new Error('Tài khoản không tồn tại');
 
-    if (!r.ok || data.error) {
-      $result.innerHTML = `<div class="state error">❌ ${esc(data.error || data.message || "Lỗi không xác định")}</div>`;
-      $btn.disabled = false;
-      return;
-    }
+    const oldPoints = Number(fresh[COL_POINTS]) || 0;
+    const newPoints = oldPoints + selectedPoint;
 
-    const info = normalize(data);
-    if (!info || !info.nickname || info.nickname === "—") {
-      $result.innerHTML = '<div class="state error">❌ Không có dữ liệu hồ sơ.<br><small>UID sai, chưa chơi FF, hoặc bot account đã bị ban.</small></div>';
-      $btn.disabled = false;
-      return;
-    }
+    // UPDATE lên Supabase
+    const updatePath = `/rest/v1/${TABLE}?${COL_ID}=eq.${encodeURIComponent(userId)}`;
+    await supabaseRequest(updatePath, {
+      method: "PATCH",
+      body: JSON.stringify({ [COL_POINTS]: newPoints })
+    });
 
-    render(info, uid, region);
-  } catch (e) {
-    $result.innerHTML = `<div class="state error">❌ Không kết nối được server.<br><small>${esc(e.message)} — Bật Flask chưa? Đúng ${API_BASE}?</small></div>`;
+    // Cập nhật state + UI
+    currentUser[COL_POINTS] = newPoints;
+    showAccInfo(currentUser);
+
+    showStatus(`✅ Nạp thành công ${selectedPoint} điểm cho ${currentUser[COL_NAME] || userId}`, 'success');
+    showResult({
+      success: true,
+      user_id: userId,
+      added: selectedPoint,
+      old_points: oldPoints,
+      new_points: newPoints
+    });
+
+    // Reset gói điểm
+    setTimeout(() => {
+      pointBtns.forEach(b => b.classList.remove('active'));
+      selectedPoint = null;
+      updateNapBtn();
+    }, 2500);
+
+  } catch (err) {
+    showStatus('❌ ' + err.message, 'error');
+    showResult({ error: err.message });
+  } finally {
+    isProcessing = false;
+    napBtn.classList.remove('loading');
+    napBtn.textContent = '⚡ NẠP ĐIỂM';
+    updateNapBtn();
   }
-  $btn.disabled = false;
-}
+});
 
-// ===== CHUẨN HOÁ DỮ LIỆU =====
-function normalize(d) {
-  const root = d.data || d.result || d;
-  const acc  = root.accountInfo || root.basicInfo || root.account || root;
-
-  const dig = (obj, ...keys) => {
-    for (const k of keys) {
-      if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") return obj[k];
-    }
-    return "—";
-  };
-  const get = (...keys) => {
-    const v = dig(acc, ...keys);
-    if (v !== "—") return v;
-    const nested = dig(root, ...keys);
-    return nested;
-  };
-
-  const listLen = (...keys) => {
-    for (const k of keys) {
-      if (Array.isArray(root[k])) return root[k].length;
-    }
-    return "—";
-  };
-
-  const listArr = (...keys) => {
-    for (const k of keys) {
-      if (Array.isArray(root[k])) return root[k];
-    }
-    return [];
-  };
-
-  return {
-    nickname: get("nickname", "name", "nickName", "userName"),
-    level:    get("level", "accountLevel", "lv", "lvl"),
-    exp:      get("exp", "experience", "xp", "totalExp"),
-    rank:     get("rank", "rankName", "tier", "currentRank"),
-    rp:       get("rankingPoints", "rankPoints", "rp"),
-    region:   get("region", "regionName"),
-    avatar:   get("avatar", "headPic", "headImage", "profilePic"),
-    clan:     (root.clanBasicInfo && (root.clanBasicInfo.clanName || root.clanBasicInfo.name)) || "—",
-    pets:       listLen("petInfo", "pets", "pet"),
-    characters: listLen("characterInfo", "characters", "character"),
-    skins:      listLen("outfitInfo", "skins", "outfit"),
-    items:      listLen("itemInfo", "items", "item"),
-    petList:    listArr("petInfo", "pets"),
-    charList:   listArr("characterInfo", "characters"),
-  };
-}
-
-// ===== RENDER =====
-function render(p, uid, region) {
-  const initial = (String(p.nickname)[0] || "?").toUpperCase();
-  const avatarUrl = p.avatar && String(p.avatar).startsWith("http") ? p.avatar : null;
-  const avatarHtml = avatarUrl
-    ? `<img src="${esc(avatarUrl)}" alt="avatar" onerror="this.parentNode.textContent='${esc(initial)}'">`
-    : esc(initial);
-
-  const petChips   = (p.petList || []).slice(0, 20).map(x => `<span class="chip">${esc(x.name || x.petName || x.id || "?")}</span>`).join("");
-  const charChips  = (p.charList || []).slice(0, 20).map(x => `<span class="chip">${esc(x.name || x.charName || x.id || "?")}</span>`).join("");
-
-  $result.innerHTML = `
-    <div class="profile">
-
-      <div class="hero">
-        <div class="hero-inner">
-          <div class="avatar">${avatarHtml}</div>
-          <div class="hero-info">
-            <div class="hero-name">${esc(p.nickname)}</div>
-            <div class="hero-uid">UID • ${esc(uid)}</div>
-            <div class="hero-badges">
-              <span class="badge">LV ${esc(fmt(p.level))}</span>
-              <span class="badge region">${esc(region)}</span>
-              ${p.clan !== "—" ? `<span class="badge clan">🏰 ${esc(p.clan)}</span>` : ""}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-label">Cấp độ</div>
-          <div class="stat-value">${esc(fmt(p.level))}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Kinh nghiệm</div>
-          <div class="stat-value small">${esc(fmt(p.exp))}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Rank</div>
-          <div class="stat-value small">${esc(fmt(p.rank))}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Điểm RP</div>
-          <div class="stat-value small">${esc(fmt(p.rp))}</div>
-        </div>
-      </div>
-
-      <div class="section-title">BỘ SƯU TẬP</div>
-
-      <div class="collection">
-        <div class="coll-card">
-          <div class="coll-icon pet">🐾</div>
-          <div class="coll-info">
-            <div class="coll-count">${esc(fmt(p.pets))}</div>
-            <div class="coll-name">Pet</div>
-          </div>
-        </div>
-        <div class="coll-card">
-          <div class="coll-icon char">🎭</div>
-          <div class="coll-info">
-            <div class="coll-count">${esc(fmt(p.characters))}</div>
-            <div class="coll-name">Nhân vật</div>
-          </div>
-        </div>
-        <div class="coll-card">
-          <div class="coll-icon skin">👕</div>
-          <div class="coll-info">
-            <div class="coll-count">${esc(fmt(p.skins))}</div>
-            <div class="coll-name">Skin</div>
-          </div>
-        </div>
-        <div class="coll-card">
-          <div class="coll-icon item">📦</div>
-          <div class="coll-info">
-            <div class="coll-count">${esc(fmt(p.items))}</div>
-            <div class="coll-name">Vật phẩm</div>
-          </div>
-        </div>
-      </div>
-
-      ${petChips ? `<div class="section-title">DANH SÁCH PET</div><div class="list-wrap">${petChips}</div>` : ""}
-      ${charChips ? `<div class="section-title">DANH SÁCH NHÂN VẬT</div><div class="list-wrap">${charChips}</div>` : ""}
-    </div>
-  `;
-}
-
-function fmt(v) {
-  if (v === "—" || v === undefined || v === null) return "—";
-  if (typeof v === "number") return v.toLocaleString("vi-VN");
-  return String(v);
-}
-
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
+/* ============================================================
+   DEBUG RESPONSE
+   ============================================================ */
+function showResult(data) {
+  resultBox.innerHTML = '<b>📦 Response:</b><br>' +
+    '<pre style="white-space:pre-wrap;word-break:break-all;margin-top:6px;">' +
+    JSON.stringify(data, null, 2) + '</pre>';
+  resultBox.classList.add('show');
 }
 </script>
+
 </body>
 </html>
