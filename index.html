@@ -28,6 +28,8 @@
     box-shadow:0 15px 40px rgba(0,0,0,0.5);
   }
   label { display:block; font-size:14px; color:#ddd; margin-bottom:8px; font-weight:600; }
+
+  /* Style cho select + input */
   #userId {
     width:100%; padding:14px 16px;
     border:2px solid rgba(255,255,255,0.2);
@@ -35,6 +37,21 @@
     color:#fff; font-size:15px; outline:none; transition:0.3s;
   }
   #userId:focus { border-color:#48dbfb; box-shadow:0 0 15px rgba(72,219,251,0.4); }
+
+  /* Nút load lại danh sách */
+  .refresh-row {
+    display:flex; gap:8px; margin-top:10px;
+  }
+  .refresh-btn {
+    flex:1; padding:10px;
+    background: rgba(72,219,251,0.15);
+    border: 1px solid rgba(72,219,251,0.4);
+    border-radius:10px;
+    color:#48dbfb; font-size:13px; font-weight:700;
+    cursor:pointer; transition:0.25s;
+  }
+  .refresh-btn:hover { background: rgba(72,219,251,0.25); }
+  .refresh-btn:disabled { opacity:0.4; cursor:not-allowed; }
 
   .acc-box {
     margin-top:16px;
@@ -130,6 +147,47 @@
   }
   .result-box.show { display:block; }
   .result-box b { color:#48dbfb; }
+
+  /* Dropdown gợi ý */
+  .dropdown {
+    position: relative;
+  }
+  .dropdown-list {
+    position: absolute;
+    top: 100%; left: 0; right: 0;
+    background: #1a1a2e;
+    border: 1px solid rgba(72,219,251,0.4);
+    border-radius: 10px;
+    margin-top: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 99;
+    display: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+  }
+  .dropdown-list.show { display: block; }
+  .dropdown-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: 0.15s;
+  }
+  .dropdown-item:hover { background: rgba(72,219,251,0.2); color: #48dbfb; }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item .item-money {
+    float: right;
+    font-size: 12px;
+    color: #1dd1a1;
+    font-weight: 700;
+  }
+  .dropdown-list .empty {
+    padding: 14px;
+    text-align: center;
+    color: #888;
+    font-size: 13px;
+  }
 </style>
 </head>
 <body>
@@ -137,12 +195,19 @@
 <div class="container">
   <div class="header">
     <h1>🎬 NẠP ĐIỂM KHO PHIM VN</h1>
-    <p class="subtitle">Nhập ID để nạp điểm vào tài khoản</p>
+    <p class="subtitle">Chọn tài khoản để nạp điểm</p>
   </div>
 
   <div class="card">
-    <label for="userId">🆔 Nhập ID Website:</label>
-    <input type="text" id="userId" placeholder="VD: BANG_CCA76 hoặc UUID..." autocomplete="off">
+    <label for="userId">👤 Tên đăng nhập:</label>
+    <div class="dropdown">
+      <input type="text" id="userId" placeholder="Nhập hoặc chọn tài khoản..." autocomplete="off">
+      <div class="dropdown-list" id="dropdownList"></div>
+    </div>
+
+    <div class="refresh-row">
+      <button class="refresh-btn" id="refreshBtn">🔄 Tải lại danh sách tài khoản</button>
+    </div>
 
     <div id="accBox" class="acc-box">
       <div class="acc-avatar">
@@ -150,7 +215,7 @@
         <div class="acc-avatar-name" id="accName">Đang tải...</div>
       </div>
       <div class="acc-row">
-        <span class="acc-label">🆔 ID</span>
+        <span class="acc-label">👤 Tên đăng nhập</span>
         <span class="acc-value" id="accId">—</span>
       </div>
       <div class="acc-row">
@@ -190,51 +255,63 @@
 
 <script>
 /* ============================================================
-   CẤU HÌNH SUPABASE (KHO PHIM VN CŨ)
+   CẤU HÌNH SUPABASE
    ============================================================ */
 const API_URL = "https://btzydzeciutkcsoqzatn.supabase.co";
 const API_KEY = "sb_publishable_b4Lu2kGv6bwmJw1MQJ3e2w_2PWqWHvF";
 
-/* ⚠️ TÊN BẢNG & CỘT — CHỈNH CHO KHỚP DATABASE
-   ┌─────────────┬────────────────────────────────────────┐
-   │ TABLE       │ tên bảng (vd: users, accounts)         │
-   │ COL_UUID    │ cột id dạng UUID (khóa chính)          │
-   │ COL_USERNAME│ cột username (dạng BANG_CCA76)         │
-   │ COL_NAME    │ cột hiển thị tên acc                   │
-   │ COL_POINTS  │ cột số tiền/điểm                       │
-   └─────────────┴────────────────────────────────────────┘ */
-const TABLE         = "users";
-const COL_UUID      = "id";         // UUID (khóa chính)
-const COL_USERNAME  = "username";   // username dạng BANG_CCA76
-const COL_NAME      = "name";       // tên hiển thị (nếu không có, để = COL_USERNAME)
-const COL_POINTS    = "points";     // số tiền / điểm
-const COL_AVATAR    = null;
+/* ⚠️ CHỈNH TÊN BẢNG CHO KHỚP DB CỦA BẠN */
+const TABLE = "users";
+
+/* Cột username - code sẽ tự dò */
+const USERNAME_COLS = [
+  "username", "user_name", "userid", "user_id",
+  "account", "acc", "ten_dang_nhap", "tendangnhap",
+  "login", "nick", "nickname", "code", "ma_user", "email"
+];
+
+const POINTS_COLS = [
+  "points", "point", "money", "balance", "coin", "coins",
+  "diem", "so_diem", "so_du", "sodu", "credit", "credits",
+  "wallet", "amount", "tien", "score", "cash"
+];
+
+const NAME_COLS = [
+  "name", "full_name", "fullname", "display_name",
+  "ten", "ten_hien_thi", "nickname"
+];
 
 /* ============================================================
-   STATE & DOM
+   STATE
    ============================================================ */
 let selectedPoint = null;
 let isProcessing  = false;
 let currentUser   = null;
 let checkTimer    = null;
+let allUsers      = [];   // Danh sách user load từ server
 
-const userIdInput = document.getElementById('userId');
-const pointBtns   = document.querySelectorAll('.point-btn');
-const napBtn      = document.getElementById('napBtn');
-const statusEl    = document.getElementById('status');
-const resultBox   = document.getElementById('resultBox');
-const accBox      = document.getElementById('accBox');
-const accAvatar   = document.getElementById('accAvatar');
-const accName     = document.getElementById('accName');
-const accId       = document.getElementById('accId');
-const accMoney    = document.getElementById('accMoney');
+let detectedCols = {
+  username: null,
+  points: null,
+  name: null,
+  uuid: null
+};
 
 /* ============================================================
-   KIỂM TRA UUID HỢP LỆ
+   DOM
    ============================================================ */
-function isUUID(s) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-}
+const userIdInput  = document.getElementById('userId');
+const pointBtns    = document.querySelectorAll('.point-btn');
+const napBtn       = document.getElementById('napBtn');
+const statusEl     = document.getElementById('status');
+const resultBox    = document.getElementById('resultBox');
+const accBox       = document.getElementById('accBox');
+const accAvatar    = document.getElementById('accAvatar');
+const accName      = document.getElementById('accName');
+const accId        = document.getElementById('accId');
+const accMoney     = document.getElementById('accMoney');
+const dropdownList = document.getElementById('dropdownList');
+const refreshBtn   = document.getElementById('refreshBtn');
 
 /* ============================================================
    GỌI SUPABASE REST API
@@ -254,53 +331,199 @@ async function supabaseRequest(path, options = {}) {
   let data;
   try { data = JSON.parse(text); } catch { data = { raw: text }; }
   if (!res.ok) {
-    throw new Error(data.message || data.hint || `HTTP ${res.status}`);
+    const msg = data.message || data.hint || data.details || `HTTP ${res.status}`;
+    throw new Error(msg);
   }
   return data;
 }
 
 /* ============================================================
-   TÌM USER THÔNG MINH:
-   - Nếu input là UUID  → query cột id (UUID)
-   - Nếu không phải UUID → query cột username
+   🔥 LẤY DANH SÁCH TẤT CẢ USER TỪ SERVER
    ============================================================ */
-async function fetchUser(input) {
-  let path;
-  if (isUUID(input)) {
-    // Query theo UUID
-    path = `/rest/v1/${TABLE}?${COL_UUID}=eq.${encodeURIComponent(input)}&select=*`;
-  } else {
-    // Query theo username (VD: BANG_CCA76)
-    path = `/rest/v1/${TABLE}?${COL_USERNAME}=eq.${encodeURIComponent(input)}&select=*`;
+async function loadAllUsers() {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = '⏳ Đang tải danh sách...';
+
+  try {
+    const path = `/rest/v1/${TABLE}?select=*&limit=500`;
+    const data = await supabaseRequest(path);
+
+    if (!Array.isArray(data) || data.length === 0) {
+      allUsers = [];
+      showAccError('Chưa có tài khoản nào trong DB');
+      return;
+    }
+
+    allUsers = data;
+    console.log(`✅ Đã load ${allUsers.length} tài khoản`);
+
+    // Dò cột từ user đầu tiên
+    if (allUsers[0]) {
+      detectAllCols(allUsers[0]);
+    }
+
+    showStatus(`📋 Đã tải ${allUsers.length} tài khoản`, 'success');
+    setTimeout(() => showStatus('', ''), 1500);
+
+    // Tự động hiện dropdown khi focus
+    renderDropdown('');
+
+  } catch (err) {
+    console.error('Lỗi load users:', err);
+    showAccError('Không tải được danh sách: ' + err.message);
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = '🔄 Tải lại danh sách tài khoản';
+  }
+}
+
+/* ============================================================
+   🔥 TỰ DÒ CỘT TỪ 1 USER MẪU
+   ============================================================ */
+function detectAllCols(user) {
+  // Cột username
+  if (!detectedCols.username) {
+    for (const col of USERNAME_COLS) {
+      if (user[col] !== undefined && user[col] !== null && user[col] !== '') {
+        detectedCols.username = col;
+        console.log('🔑 Cột username:', col);
+        break;
+      }
+    }
+  }
+  // Cột điểm
+  if (!detectedCols.points) {
+    for (const col of POINTS_COLS) {
+      if (user[col] !== undefined && user[col] !== null) {
+        detectedCols.points = col;
+        console.log('💰 Cột điểm:', col);
+        break;
+      }
+    }
+  }
+  // Cột tên hiển thị
+  if (!detectedCols.name) {
+    for (const col of NAME_COLS) {
+      if (user[col] !== undefined && user[col] !== null && user[col] !== '') {
+        detectedCols.name = col;
+        console.log('📛 Cột tên:', col);
+        break;
+      }
+    }
+  }
+  // Cột khóa chính
+  if (!detectedCols.uuid) {
+    if (user.id !== undefined) detectedCols.uuid = 'id';
+    else {
+      for (const k of Object.keys(user)) {
+        if (/^(id|uuid|ma|key|pk)$/i.test(k)) {
+          detectedCols.uuid = k;
+          break;
+        }
+      }
+    }
+    console.log('🔐 Cột khóa chính:', detectedCols.uuid);
+  }
+}
+
+/* ============================================================
+   🔥 HIỂN THỊ DROPDOWN GỢI Ý
+   ============================================================ */
+function renderDropdown(keyword = '') {
+  const kw = keyword.toLowerCase().trim();
+
+  let list = allUsers;
+  if (kw) {
+    list = allUsers.filter(u => {
+      const uname = String(u[detectedCols.username] || '').toLowerCase();
+      return uname.includes(kw);
+    });
   }
 
-  const data = await supabaseRequest(path);
-  if (!Array.isArray(data) || data.length === 0) return null;
-  return data[0];
+  if (list.length === 0) {
+    dropdownList.innerHTML = '<div class="empty">Không có tài khoản phù hợp</div>';
+    dropdownList.classList.add('show');
+    return;
+  }
+
+  dropdownList.innerHTML = list.slice(0, 100).map(u => {
+    const uname = u[detectedCols.username] || '?';
+    const money = detectedCols.points ? Number(u[detectedCols.points]) || 0 : 0;
+    return `
+      <div class="dropdown-item" data-username="${escapeHtml(uname)}">
+        ${escapeHtml(uname)}
+        <span class="item-money">${money.toLocaleString('vi-VN')} 💰</span>
+      </div>
+    `;
+  }).join('');
+
+  dropdownList.classList.add('show');
+
+  // Gắn sự kiện click cho từng item
+  dropdownList.querySelectorAll('.dropdown-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const uname = el.dataset.username;
+      userIdInput.value = uname;
+      dropdownList.classList.remove('show');
+      // Tìm và hiện thông tin user
+      selectUser(uname);
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* ============================================================
+   🔥 CHỌN USER → HIỆN THÔNG TIN
+   ============================================================ */
+function selectUser(username) {
+  const user = allUsers.find(u =>
+    String(u[detectedCols.username]) === String(username)
+  );
+  if (!user) {
+    showAccError('Không tìm thấy user');
+    currentUser = null;
+    updateNapBtn();
+    return;
+  }
+  currentUser = user;
+  showAccInfo(user);
+  updateNapBtn();
 }
 
 /* ============================================================
    HIỂN THỊ KHUNG THÔNG TIN ACC
    ============================================================ */
-function showAccLoading(input) {
+function showAccLoading(username) {
   accBox.className = 'acc-box loading show';
   accAvatar.textContent = '⏳';
   accName.textContent = 'Đang tải thông tin...';
-  accId.textContent = input;
+  accId.textContent = username;
   accMoney.textContent = '...';
 }
 
 function showAccInfo(user) {
   accBox.className = 'acc-box show';
-  const name  = user[COL_NAME] || user[COL_USERNAME] || user[COL_UUID] || 'Không rõ';
-  const money = Number(user[COL_POINTS]) || 0;
+
+  const nameCol   = detectedCols.name || detectedCols.username;
+  const pointsCol = detectedCols.points;
+
+  const name  = (nameCol && user[nameCol]) || user[detectedCols.username] || 'Không rõ';
+  const money = pointsCol ? (Number(user[pointsCol]) || 0) : 0;
 
   accName.textContent = name;
-  accId.textContent   = user[COL_USERNAME] || user[COL_UUID];
+  accId.textContent   = user[detectedCols.username] || '—';
   accMoney.textContent = money.toLocaleString('vi-VN') + ' 💰';
 
-  if (COL_AVATAR && user[COL_AVATAR]) {
-    accAvatar.innerHTML = `<img src="${user[COL_AVATAR]}" style="width:100%;height:100%;object-fit:cover;">`;
+  const avatarCol = Object.keys(user).find(k =>
+    /avatar|image|photo|img/i.test(k) && typeof user[k] === 'string' && /^https?:/.test(user[k])
+  );
+  if (avatarCol) {
+    accAvatar.innerHTML = `<img src="${user[avatarCol]}" style="width:100%;height:100%;object-fit:cover;">`;
   } else {
     accAvatar.textContent = String(name).charAt(0).toUpperCase();
   }
@@ -319,14 +542,21 @@ function hideAcc() {
 }
 
 /* ============================================================
-   TỰ ĐỘNG TRA CỨU KHI NHẬP ID (debounce 600ms)
+   SỰ KIỆN INPUT + DROPDOWN
    ============================================================ */
+userIdInput.addEventListener('focus', () => {
+  renderDropdown(userIdInput.value);
+});
+
 userIdInput.addEventListener('input', () => {
+  const val = userIdInput.value.trim();
   updateNapBtn();
   showStatus('', '');
   resultBox.classList.remove('show');
 
-  const val = userIdInput.value.trim();
+  // Hiện dropdown filter
+  renderDropdown(val);
+
   clearTimeout(checkTimer);
 
   if (val.length < 2) {
@@ -335,26 +565,64 @@ userIdInput.addEventListener('input', () => {
     return;
   }
 
-  checkTimer = setTimeout(async () => {
-    showAccLoading(val);
-    try {
-      const user = await fetchUser(val);
-      if (!user) {
-        showAccError('Không tìm thấy tài khoản');
-        currentUser = null;
-        updateNapBtn();
-        return;
-      }
-      currentUser = user;
-      showAccInfo(user);
+  checkTimer = setTimeout(() => {
+    // Nếu có trong danh sách đã load → dùng luôn
+    const found = allUsers.find(u =>
+      String(u[detectedCols.username]).toLowerCase() === val.toLowerCase()
+    );
+    if (found) {
+      currentUser = found;
+      showAccInfo(found);
       updateNapBtn();
-    } catch (err) {
-      showAccError(err.message);
-      currentUser = null;
-      updateNapBtn();
+      return;
     }
+    // Nếu không có → tra server
+    queryServerForUsername(val);
   }, 600);
 });
+
+/* Ẩn dropdown khi click ra ngoài */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.dropdown')) {
+    dropdownList.classList.remove('show');
+  }
+});
+
+/* ============================================================
+   🔥 QUERY SERVER KHI USER NHẬP (fallback)
+   ============================================================ */
+async function queryServerForUsername(username) {
+  showAccLoading(username);
+  try {
+    // Dùng cột đã dò được, hoặc thử lần lượt
+    const cols = detectedCols.username
+      ? [detectedCols.username, ...USERNAME_COLS.filter(c => c !== detectedCols.username)]
+      : USERNAME_COLS;
+
+    for (const col of cols) {
+      try {
+        const path = `/rest/v1/${TABLE}?${col}=eq.${encodeURIComponent(username)}&select=*`;
+        const data = await supabaseRequest(path);
+        if (Array.isArray(data) && data.length > 0) {
+          detectedCols.username = col;
+          currentUser = data[0];
+          showAccInfo(data[0]);
+          updateNapBtn();
+          return;
+        }
+      } catch (e) {
+        // Thử cột tiếp
+      }
+    }
+    showAccError('Không tìm thấy tên đăng nhập này');
+    currentUser = null;
+    updateNapBtn();
+  } catch (err) {
+    showAccError(err.message);
+    currentUser = null;
+    updateNapBtn();
+  }
+}
 
 /* ============================================================
    CHỌN GÓI ĐIỂM
@@ -370,14 +638,10 @@ pointBtns.forEach(btn => {
   });
 });
 
-/* ============================================================
-   CẬP NHẬT NÚT NẠP
-   ============================================================ */
 function updateNapBtn() {
-  const hasId    = userIdInput.value.trim().length >= 2;
+  const hasUser  = userIdInput.value.trim().length >= 2 && currentUser !== null;
   const hasPoint = selectedPoint !== null;
-  const hasUser  = currentUser !== null;
-  napBtn.disabled = !(hasId && hasPoint && hasUser) || isProcessing;
+  napBtn.disabled = !(hasUser && hasPoint) || isProcessing;
 }
 
 function showStatus(msg, type) {
@@ -391,10 +655,12 @@ function showStatus(msg, type) {
 napBtn.addEventListener('click', async () => {
   if (isProcessing) return;
 
-  const input = userIdInput.value.trim();
-  if (input.length < 2)      return showStatus('❌ ID không hợp lệ', 'error');
-  if (!selectedPoint)        return showStatus('❌ Vui lòng chọn gói điểm', 'error');
-  if (!currentUser)          return showStatus('❌ Tài khoản không tồn tại', 'error');
+  const username = userIdInput.value.trim();
+  if (!currentUser)  return showStatus('❌ Tài khoản không tồn tại', 'error');
+  if (!selectedPoint) return showStatus('❌ Vui lòng chọn gói điểm', 'error');
+
+  const pointsCol = detectedCols.points;
+  if (!pointsCol) return showStatus('❌ Không xác định được cột điểm trong DB', 'error');
 
   isProcessing = true;
   napBtn.classList.add('loading');
@@ -404,35 +670,46 @@ napBtn.addEventListener('click', async () => {
   resultBox.classList.remove('show');
 
   try {
-    // Refresh điểm mới nhất
-    const fresh = await fetchUser(input);
-    if (!fresh) throw new Error('Tài khoản không tồn tại');
+    // Refresh điểm mới nhất từ server
+    const keyCol = detectedCols.uuid || 'id';
+    const keyVal = currentUser[keyCol];
 
-    const oldPoints = Number(fresh[COL_POINTS]) || 0;
+    const freshPath = `/rest/v1/${TABLE}?${keyCol}=eq.${encodeURIComponent(keyVal)}&select=*`;
+    const freshArr  = await supabaseRequest(freshPath);
+    if (!Array.isArray(freshArr) || freshArr.length === 0) {
+      throw new Error('Tài khoản không tồn tại');
+    }
+    const fresh = freshArr[0];
+
+    const oldPoints = Number(fresh[pointsCol]) || 0;
     const newPoints = oldPoints + selectedPoint;
 
-    // UPDATE theo UUID thật (khóa chính)
-    const uuidVal = fresh[COL_UUID];
-    const updatePath = `/rest/v1/${TABLE}?${COL_UUID}=eq.${encodeURIComponent(uuidVal)}`;
+    // UPDATE
+    const updatePath = `/rest/v1/${TABLE}?${keyCol}=eq.${encodeURIComponent(keyVal)}`;
     await supabaseRequest(updatePath, {
       method: "PATCH",
-      body: JSON.stringify({ [COL_POINTS]: newPoints })
+      body: JSON.stringify({ [pointsCol]: newPoints })
     });
 
-    currentUser[COL_POINTS] = newPoints;
+    // Cập nhật local
+    currentUser[pointsCol] = newPoints;
+    const idx = allUsers.findIndex(u => u[keyCol] === keyVal);
+    if (idx >= 0) allUsers[idx][pointsCol] = newPoints;
+
     showAccInfo(currentUser);
 
+    const nameCol = detectedCols.name || detectedCols.username;
     showStatus(
-      `✅ Nạp thành công ${selectedPoint} điểm cho ${currentUser[COL_NAME] || currentUser[COL_USERNAME] || input}`,
+      `✅ Nạp thành công ${selectedPoint} điểm cho ${currentUser[nameCol] || username}`,
       'success'
     );
     showResult({
       success: true,
-      user: currentUser[COL_USERNAME] || currentUser[COL_UUID],
-      uuid: uuidVal,
+      username: username,
       added: selectedPoint,
       old_points: oldPoints,
-      new_points: newPoints
+      new_points: newPoints,
+      detected_cols: detectedCols
     });
 
     setTimeout(() => {
@@ -453,7 +730,14 @@ napBtn.addEventListener('click', async () => {
 });
 
 /* ============================================================
-   DEBUG RESPONSE
+   NÚT TẢI LẠI
+   ============================================================ */
+refreshBtn.addEventListener('click', () => {
+  loadAllUsers();
+});
+
+/* ============================================================
+   DEBUG
    ============================================================ */
 function showResult(data) {
   resultBox.innerHTML = '<b>📦 Response:</b><br>' +
@@ -461,6 +745,13 @@ function showResult(data) {
     JSON.stringify(data, null, 2) + '</pre>';
   resultBox.classList.add('show');
 }
+
+/* ============================================================
+   🚀 TỰ ĐỘNG LOAD DANH SÁCH KHI MỞ TRANG
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  loadAllUsers();
+});
 </script>
 
 </body>
