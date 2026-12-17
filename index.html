@@ -36,15 +36,12 @@
   }
   #userId:focus { border-color:#48dbfb; box-shadow:0 0 15px rgba(72,219,251,0.4); }
 
-  /* ===== KHUNG THÔNG TIN ACC ===== */
   .acc-box {
     margin-top:16px;
     background: linear-gradient(135deg, rgba(72,219,251,0.12), rgba(29,209,161,0.12));
     border: 1px solid rgba(72,219,251,0.35);
-    border-radius: 14px;
-    padding: 14px 16px;
-    display: none;
-    animation: slideIn 0.35s ease;
+    border-radius: 14px; padding: 14px 16px;
+    display: none; animation: slideIn 0.35s ease;
   }
   .acc-box.show { display: block; }
   .acc-box.error {
@@ -83,7 +80,7 @@
     background: linear-gradient(135deg,#ff6b6b,#feca57);
     display:flex; align-items:center; justify-content:center;
     font-size:16px; font-weight:800; color:#fff;
-    flex-shrink:0;
+    flex-shrink:0; overflow:hidden;
   }
   .acc-avatar-name { font-size:15px; font-weight:700; color:#fff; }
 
@@ -145,9 +142,8 @@
 
   <div class="card">
     <label for="userId">🆔 Nhập ID Website:</label>
-    <input type="text" id="userId" placeholder="Nhập ID để kiểm tra..." autocomplete="off">
+    <input type="text" id="userId" placeholder="VD: BANG_CCA76 hoặc UUID..." autocomplete="off">
 
-    <!-- KHUNG THÔNG TIN ACC -->
     <div id="accBox" class="acc-box">
       <div class="acc-avatar">
         <div class="acc-avatar-circle" id="accAvatar">?</div>
@@ -199,20 +195,27 @@
 const API_URL = "https://btzydzeciutkcsoqzatn.supabase.co";
 const API_KEY = "sb_publishable_b4Lu2kGv6bwmJw1MQJ3e2w_2PWqWHvF";
 
-/* ⚠️ Tên bảng & cột — CHỈNH CHO KHỚP DATABASE CỦA BẠN
-   Nếu tên khác (VD: accounts, diem, money, username...) hãy đổi */
-const TABLE         = "users";        // tên bảng
-const COL_ID        = "id";           // cột ID user
-const COL_NAME      = "name";         // cột TÊN acc (nếu không có, để = COL_ID)
-const COL_POINTS    = "points";       // cột số tiền / điểm
-const COL_AVATAR    = null;           // cột avatar (null = không dùng)
+/* ⚠️ TÊN BẢNG & CỘT — CHỈNH CHO KHỚP DATABASE
+   ┌─────────────┬────────────────────────────────────────┐
+   │ TABLE       │ tên bảng (vd: users, accounts)         │
+   │ COL_UUID    │ cột id dạng UUID (khóa chính)          │
+   │ COL_USERNAME│ cột username (dạng BANG_CCA76)         │
+   │ COL_NAME    │ cột hiển thị tên acc                   │
+   │ COL_POINTS  │ cột số tiền/điểm                       │
+   └─────────────┴────────────────────────────────────────┘ */
+const TABLE         = "users";
+const COL_UUID      = "id";         // UUID (khóa chính)
+const COL_USERNAME  = "username";   // username dạng BANG_CCA76
+const COL_NAME      = "name";       // tên hiển thị (nếu không có, để = COL_USERNAME)
+const COL_POINTS    = "points";     // số tiền / điểm
+const COL_AVATAR    = null;
 
 /* ============================================================
    STATE & DOM
    ============================================================ */
 let selectedPoint = null;
 let isProcessing  = false;
-let currentUser   = null;   // user đang tra cứu
+let currentUser   = null;
 let checkTimer    = null;
 
 const userIdInput = document.getElementById('userId');
@@ -220,12 +223,18 @@ const pointBtns   = document.querySelectorAll('.point-btn');
 const napBtn      = document.getElementById('napBtn');
 const statusEl    = document.getElementById('status');
 const resultBox   = document.getElementById('resultBox');
+const accBox      = document.getElementById('accBox');
+const accAvatar   = document.getElementById('accAvatar');
+const accName     = document.getElementById('accName');
+const accId       = document.getElementById('accId');
+const accMoney    = document.getElementById('accMoney');
 
-const accBox     = document.getElementById('accBox');
-const accAvatar  = document.getElementById('accAvatar');
-const accName    = document.getElementById('accName');
-const accId      = document.getElementById('accId');
-const accMoney   = document.getElementById('accMoney');
+/* ============================================================
+   KIỂM TRA UUID HỢP LỆ
+   ============================================================ */
+function isUUID(s) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+}
 
 /* ============================================================
    GỌI SUPABASE REST API
@@ -251,10 +260,20 @@ async function supabaseRequest(path, options = {}) {
 }
 
 /* ============================================================
-   LẤY THÔNG TIN USER THEO ID
+   TÌM USER THÔNG MINH:
+   - Nếu input là UUID  → query cột id (UUID)
+   - Nếu không phải UUID → query cột username
    ============================================================ */
-async function fetchUser(userId) {
-  const path = `/rest/v1/${TABLE}?${COL_ID}=eq.${encodeURIComponent(userId)}&select=*`;
+async function fetchUser(input) {
+  let path;
+  if (isUUID(input)) {
+    // Query theo UUID
+    path = `/rest/v1/${TABLE}?${COL_UUID}=eq.${encodeURIComponent(input)}&select=*`;
+  } else {
+    // Query theo username (VD: BANG_CCA76)
+    path = `/rest/v1/${TABLE}?${COL_USERNAME}=eq.${encodeURIComponent(input)}&select=*`;
+  }
+
   const data = await supabaseRequest(path);
   if (!Array.isArray(data) || data.length === 0) return null;
   return data[0];
@@ -263,28 +282,25 @@ async function fetchUser(userId) {
 /* ============================================================
    HIỂN THỊ KHUNG THÔNG TIN ACC
    ============================================================ */
-function showAccLoading(userId) {
+function showAccLoading(input) {
   accBox.className = 'acc-box loading show';
   accAvatar.textContent = '⏳';
   accName.textContent = 'Đang tải thông tin...';
-  accId.textContent = userId;
+  accId.textContent = input;
   accMoney.textContent = '...';
 }
 
 function showAccInfo(user) {
   accBox.className = 'acc-box show';
-  const name = user[COL_NAME] || user[COL_ID] || 'Không rõ';
+  const name  = user[COL_NAME] || user[COL_USERNAME] || user[COL_UUID] || 'Không rõ';
   const money = Number(user[COL_POINTS]) || 0;
 
-  accAvatar.textContent = String(name).charAt(0).toUpperCase();
   accName.textContent = name;
-  accId.textContent = user[COL_ID];
-
-  // Format số tiền đẹp
+  accId.textContent   = user[COL_USERNAME] || user[COL_UUID];
   accMoney.textContent = money.toLocaleString('vi-VN') + ' 💰';
 
   if (COL_AVATAR && user[COL_AVATAR]) {
-    accAvatar.innerHTML = `<img src="${user[COL_AVATAR]}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">`;
+    accAvatar.innerHTML = `<img src="${user[COL_AVATAR]}" style="width:100%;height:100%;object-fit:cover;">`;
   } else {
     accAvatar.textContent = String(name).charAt(0).toUpperCase();
   }
@@ -310,19 +326,19 @@ userIdInput.addEventListener('input', () => {
   showStatus('', '');
   resultBox.classList.remove('show');
 
-  const userId = userIdInput.value.trim();
+  const val = userIdInput.value.trim();
   clearTimeout(checkTimer);
 
-  if (userId.length < 2) {
+  if (val.length < 2) {
     hideAcc();
     currentUser = null;
     return;
   }
 
   checkTimer = setTimeout(async () => {
-    showAccLoading(userId);
+    showAccLoading(val);
     try {
-      const user = await fetchUser(userId);
+      const user = await fetchUser(val);
       if (!user) {
         showAccError('Không tìm thấy tài khoản');
         currentUser = null;
@@ -375,10 +391,10 @@ function showStatus(msg, type) {
 napBtn.addEventListener('click', async () => {
   if (isProcessing) return;
 
-  const userId = userIdInput.value.trim();
-  if (userId.length < 2)      return showStatus('❌ ID không hợp lệ', 'error');
-  if (!selectedPoint)         return showStatus('❌ Vui lòng chọn gói điểm', 'error');
-  if (!currentUser)           return showStatus('❌ Tài khoản không tồn tại', 'error');
+  const input = userIdInput.value.trim();
+  if (input.length < 2)      return showStatus('❌ ID không hợp lệ', 'error');
+  if (!selectedPoint)        return showStatus('❌ Vui lòng chọn gói điểm', 'error');
+  if (!currentUser)          return showStatus('❌ Tài khoản không tồn tại', 'error');
 
   isProcessing = true;
   napBtn.classList.add('loading');
@@ -388,34 +404,37 @@ napBtn.addEventListener('click', async () => {
   resultBox.classList.remove('show');
 
   try {
-    // Refresh lấy điểm mới nhất (tránh trường hợp user vừa được nạp song song)
-    const fresh = await fetchUser(userId);
+    // Refresh điểm mới nhất
+    const fresh = await fetchUser(input);
     if (!fresh) throw new Error('Tài khoản không tồn tại');
 
     const oldPoints = Number(fresh[COL_POINTS]) || 0;
     const newPoints = oldPoints + selectedPoint;
 
-    // UPDATE lên Supabase
-    const updatePath = `/rest/v1/${TABLE}?${COL_ID}=eq.${encodeURIComponent(userId)}`;
+    // UPDATE theo UUID thật (khóa chính)
+    const uuidVal = fresh[COL_UUID];
+    const updatePath = `/rest/v1/${TABLE}?${COL_UUID}=eq.${encodeURIComponent(uuidVal)}`;
     await supabaseRequest(updatePath, {
       method: "PATCH",
       body: JSON.stringify({ [COL_POINTS]: newPoints })
     });
 
-    // Cập nhật state + UI
     currentUser[COL_POINTS] = newPoints;
     showAccInfo(currentUser);
 
-    showStatus(`✅ Nạp thành công ${selectedPoint} điểm cho ${currentUser[COL_NAME] || userId}`, 'success');
+    showStatus(
+      `✅ Nạp thành công ${selectedPoint} điểm cho ${currentUser[COL_NAME] || currentUser[COL_USERNAME] || input}`,
+      'success'
+    );
     showResult({
       success: true,
-      user_id: userId,
+      user: currentUser[COL_USERNAME] || currentUser[COL_UUID],
+      uuid: uuidVal,
       added: selectedPoint,
       old_points: oldPoints,
       new_points: newPoints
     });
 
-    // Reset gói điểm
     setTimeout(() => {
       pointBtns.forEach(b => b.classList.remove('active'));
       selectedPoint = null;
